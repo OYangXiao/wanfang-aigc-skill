@@ -1,13 +1,14 @@
 ---
 name: wanfang-aigc-optimizer
-description: Offline Wanfang Wencha (万方文察 2026-11-02 model) AIGC detection simulator and targeted academic rewriting skill. Use when estimating AIGC risk scores on Chinese academic papers or rewriting flagged paragraphs (>50%) to under 30% while preserving citations, formulas, and facts.
+description: Offline Wanfang Wencha (万方文察 2026-11-02 model) AIGC detection simulator, cost-saving testing strategy, Chrome CDP automation, and targeted academic rewriting skill. Use when estimating AIGC risk scores, automating Wanfang submissions via CDP, or rewriting flagged paragraphs (>50%) to under 30%.
 ---
 
 # Wanfang Wencha AIGC Simulator & Optimizer
 
-This skill packages empirically calibrated rules from 10+ real Wanfang Wencha (`jc.wanfangdata.com.cn/AIGCPaper` / `wencha.wanfangdata.com.cn/aigc`) detection experiments into two workflows:
+This skill packages empirically calibrated rules from 10+ real Wanfang Wencha (`jc.wanfangdata.com.cn/AIGCPaper` / `wencha.wanfangdata.com.cn/aigc`) detection experiments into three workflows:
 1. **Offline AIGC Risk Scoring** (simulate Wanfang paragraph-level and overall AIGC percentage without spending money).
-2. **Targeted Rewriting** (rewrite only `>50%` paragraphs to `0%` green while locking safe paragraphs untouched).
+2. **Cost-Saving Testing & Targeted Rewriting** (minimize detection fees while driving `>50%` paragraphs to `0%`).
+3. **Chrome CDP Automation** (attach to a logged-in local Chrome instance to upload, submit, pay via prepaid energy card, poll, and download PDF reports).
 
 For the full empirical breakdown, calibration data, and copy-pasteable prompts, see [references/guide.md](references/guide.md).
 
@@ -36,11 +37,32 @@ Evaluate each Chinese body paragraph (skip headings, tables, English abstract, a
 - `51–84` → `64%–84% (一般疑似)`
 - `>=85` → `85%–99.9% (显著疑似)`
 
-## Workflow 2: Targeted Rewriting (Only `>50%` Paragraphs)
+## Workflow 2: Cost-Saving Strategy & Targeted Rewriting
 
-Lock all `0%` paragraphs untouched. For every `>50%` paragraph:
-1. **Length**: Keep each paragraph `65–155` chars; split `>170`-char paragraphs into 2–3 short paragraphs.
-2. **Zero semicolons & zero symmetry**: Remove all `；` parallelisms and symmetric frames.
-3. **Register shift**: Replace formal lead-ins, nominalized subjects, AI buzzwords, and synthesis endings with verb-centered, natural spoken-academic Chinese.
-4. **Formatting**: Remove Chinese–English/number half-width spaces and raw LaTeX.
-5. **Fidelity**: Preserve 100% of numbers, years, formulas, table/figure refs, and `[x]` citations.
+Wanfang charges **2 RMB / 1,000 chars** (rounded up). Follow these cost-saving rules:
+1. **Never re-check the full 50k+ char thesis during iteration**: Extract only `>85%`/`99%` paragraphs into a small `.txt` or test **one chapter at a time** (10–20 RMB vs 106 RMB).
+2. **2-RMB spot-check (`<=950` chars)**: Before batch-rewriting a chapter, pack 3–4 hardest rewritten paragraphs into `<950` chars (2 RMB) to verify they drop to `0%`.
+3. **Lock `0%` green paragraphs**: Never touch paragraphs already marked `0%` (rewriting them risks regression).
+4. **Use normal academic titles**: Always submit with a realistic paper/chapter title (e.g., `论文题名（第2章）`), never `消融实验` or `测试`.
+
+**Targeted Rewriting Rules (only `>50%` paragraphs):**
+- Keep each paragraph `65–155` chars; split `>170`-char paragraphs into 2–3 short paragraphs.
+- Zero semicolons (`；`), zero symmetric frames, zero formal lead-ins/synthesis endings, zero Pangu spaces, zero raw LaTeX.
+- Shift register to verb-centered, natural spoken-academic Chinese while preserving 100% of numbers, years, formulas, table/figure refs, and `[x]` citations.
+
+## Workflow 3: Chrome CDP Automation
+
+Two zero-dependency Python 3 scripts (pure stdlib WebSocket RFC 6455) are included in `scripts/`:
+- `scripts/cdp.py`: Lightweight CDP client connecting to local Chrome on `http://127.0.0.1:9222`.
+- `scripts/wanfang_submit.py`: Automates uploading `.txt`/`.docx` to `https://jc.wanfangdata.com.cn/AIGCPaper`, filling title/author, submitting, optionally paying with prepaid energy card (`--pay-energy`), polling until `检测成功`, and clicking `.download` to save the PDF report.
+
+**Prerequisites:** Launch Chrome with `--remote-debugging-port=9222` and log in to `jc.wanfangdata.com.cn`.
+
+**Example usage:**
+```bash
+# Submit and stop at payment page
+python3 scripts/wanfang_submit.py /abs/path/ch2_revised.txt --title "论文题名（第2章）" --author "作者"
+
+# Submit, pay with prepaid energy card, poll, and auto-download report
+python3 scripts/wanfang_submit.py /abs/path/ch2_revised.txt --title "论文题名（第2章）" --author "作者" --pay-energy
+```
